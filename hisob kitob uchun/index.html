@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ProBusiness | To'liq Nazorat</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="bg-slate-50 flex h-screen overflow-hidden">
+
+    <aside class="w-64 bg-slate-900 text-white flex flex-col hidden lg:flex">
+        <div class="p-6 text-xl font-bold border-b border-slate-800 text-blue-400 italic">BIZNES-PRO</div>
+        <nav class="flex-1 p-4 space-y-2">
+            <a href="#" class="flex items-center p-3 rounded-xl bg-blue-600 shadow-lg"><i class="fas fa-wallet mr-3"></i> Moliya</a>
+            <a href="#" class="flex items-center p-3 rounded-xl hover:bg-slate-800"><i class="fas fa-warehouse mr-3"></i> Ombor</a>
+            <a href="#" class="flex items-center p-3 rounded-xl hover:bg-slate-800"><i class="fas fa-users mr-3"></i> Mijozlar</a>
+        </nav>
+    </aside>
+
+    <div class="flex-1 flex flex-col overflow-hidden">
+        <header class="h-16 bg-white border-b flex items-center justify-between px-8 shadow-sm">
+            <h1 class="font-bold text-gray-800">Savdo va Xarajatlar Nazorati</h1>
+            <div id="clock" class="text-sm font-mono text-blue-600 font-bold"></div>
+        </header>
+
+        <main class="flex-1 overflow-y-auto p-6">
+            
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+                <div class="bg-white p-5 rounded-2xl shadow-sm border-l-4 border-blue-500">
+                    <p class="text-xs font-bold text-gray-400 uppercase">Sotuv Summasi</p>
+                    <h3 id="totalS" class="text-xl font-black text-slate-800">0 UZS</h3>
+                </div>
+                <div class="bg-white p-5 rounded-2xl shadow-sm border-l-4 border-orange-500">
+                    <p class="text-xs font-bold text-gray-400 uppercase">Jami Xarajat</p>
+                    <h3 id="totalX" class="text-xl font-black text-slate-800">0 UZS</h3>
+                </div>
+                <div class="bg-white p-5 rounded-2xl shadow-sm border-l-4 border-green-500">
+                    <p class="text-xs font-bold text-gray-400 uppercase">Sof Foyda</p>
+                    <h3 id="totalF" class="text-xl font-black text-green-600">0 UZS</h3>
+                </div>
+                <div class="bg-indigo-600 p-5 rounded-2xl shadow-lg text-white">
+                    <p class="text-xs font-bold text-indigo-200 uppercase">Rentabellik</p>
+                    <h3 id="rentabellik" class="text-xl font-black">0%</h3>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-2xl shadow-sm border mb-8">
+                <h4 class="font-bold text-gray-700 mb-4 flex items-center">
+                    <i class="fas fa-plus-circle mr-2 text-blue-500"></i> Yangi Sotuv Qo'shish
+                </h4>
+                <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+                    <input type="text" id="pName" placeholder="Mahsulot nomi" class="p-3 border rounded-xl bg-gray-50 focus:ring-2 focus:ring-blue-500 outline-none">
+                    <input type="number" id="pBuy" placeholder="Olgan narxim" class="p-3 border rounded-xl bg-gray-50 focus:ring-2 focus:ring-blue-500 outline-none">
+                    <input type="number" id="pExtra" placeholder="Xarajat (Arenda/Dostavka)" class="p-3 border rounded-xl bg-gray-50 focus:ring-2 focus:ring-blue-500 outline-none">
+                    <input type="number" id="pSell" placeholder="Sotgan narxim" class="p-3 border rounded-xl bg-gray-50 focus:ring-2 focus:ring-blue-500 outline-none">
+                    <button onclick="saveRecord()" class="bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition active:scale-95">Saqlash</button>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-sm border overflow-hidden">
+                <table class="w-full text-left">
+                    <thead class="bg-slate-50 text-gray-500 text-xs uppercase font-bold">
+                        <tr>
+                            <th class="px-6 py-4">Mahsulot</th>
+                            <th class="px-6 py-4">Olingan (Buy)</th>
+                            <th class="px-6 py-4">Xarajat (Expense)</th>
+                            <th class="px-6 py-4">Sotilgan (Sell)</th>
+                            <th class="px-6 py-4 text-green-600 font-bold">Sof Foyda</th>
+                            <th class="px-6 py-4 text-right">Amal</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody" class="divide-y text-sm">
+                        </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        let data = JSON.parse(localStorage.getItem('biznesData')) || [];
+
+        function saveRecord() {
+            const name = document.getElementById('pName').value;
+            const buy = parseFloat(document.getElementById('pBuy').value) || 0;
+            const extra = parseFloat(document.getElementById('pExtra').value) || 0;
+            const sell = parseFloat(document.getElementById('pSell').value) || 0;
+
+            if(!name || sell === 0) return alert("Nom va Sotuv narxini kiriting!");
+
+            const entry = {
+                id: Date.now(),
+                name, buy, extra, sell,
+                totalExpense: buy + extra,
+                profit: sell - (buy + extra)
+            };
+
+            data.push(entry);
+            updateAll();
+            // Inputlarni tozalash
+            ['pName', 'pBuy', 'pExtra', 'pSell'].forEach(id => document.getElementById(id).value = '');
+        }
+
+        function editItem(id) {
+            const item = data.find(i => i.id === id);
+            const newExtra = prompt("Yangi xarajat summasini kiriting:", item.extra);
+            const newSell = prompt("Yangi sotuv narxini kiriting:", item.sell);
+            
+            if (newExtra !== null && newSell !== null) {
+                item.extra = parseFloat(newExtra) || 0;
+                item.sell = parseFloat(newSell) || 0;
+                item.totalExpense = item.buy + item.extra;
+                item.profit = item.sell - item.totalExpense;
+                updateAll();
+            }
+        }
+
+        function deleteItem(id) {
+            if(confirm("O'chirilsinmi?")) {
+                data = data.filter(i => i.id !== id);
+                updateAll();
+            }
+        }
+
+        function updateAll() {
+            localStorage.setItem('biznesData', JSON.stringify(data));
+            renderTable();
+            calculateStats();
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+            data.forEach(item => {
+                tbody.innerHTML += `
+                    <tr class="hover:bg-blue-50/50 transition border-b">
+                        <td class="px-6 py-4 font-bold text-slate-700">${item.name}</td>
+                        <td class="px-6 py-4 text-gray-600">${item.buy.toLocaleString()}</td>
+                        <td class="px-6 py-4 text-orange-500">${item.extra.toLocaleString()}</td>
+                        <td class="px-6 py-4 font-bold text-blue-600">${item.sell.toLocaleString()}</td>
+                        <td class="px-6 py-4 font-black text-green-600">${item.profit.toLocaleString()} UZS</td>
+                        <td class="px-6 py-4 text-right flex justify-end gap-3">
+                            <button onclick="editItem(${item.id})" class="text-blue-400 hover:text-blue-600"><i class="fas fa-edit"></i></button>
+                            <button onclick="deleteItem(${item.id})" class="text-gray-300 hover:text-red-500"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function calculateStats() {
+            let s = 0, x = 0, f = 0;
+            data.forEach(i => { s += i.sell; x += i.totalExpense; f += i.profit; });
+            
+            document.getElementById('totalS').innerText = s.toLocaleString() + " UZS";
+            document.getElementById('totalX').innerText = x.toLocaleString() + " UZS";
+            document.getElementById('totalF').innerText = f.toLocaleString() + " UZS";
+            
+            const rent = s > 0 ? ((f / s) * 100).toFixed(1) : 0;
+            document.getElementById('rentabellik').innerText = rent + "%";
+        }
+
+        // Soat funksiyasi
+        setInterval(() => {
+            document.getElementById('clock').innerText = new Date().toLocaleTimeString();
+        }, 1000);
+
+        updateAll();
+    </script>
+</body>
+</html>

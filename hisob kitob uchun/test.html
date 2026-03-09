@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="uz" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise OS | Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700;800&display=swap');
+        
+        :root {
+            --primary: #3b82f6;
+            --accent: #10b981;
+            --bg-body: #f1f5f9;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+        }
+
+        .dark {
+            --bg-body: #0f172a;
+            --card-bg: #1e293b;
+            --text-main: #f8fafc;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            transition: background 0.4s ease, color 0.4s ease;
+        }
+
+        .glass-panel {
+            background: var(--card-bg);
+            border: 1px solid rgba(148, 163, 184, 0.1);
+            box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
+            border-radius: 1.5rem;
+        }
+
+        /* Sahifa o'tish animatsiyasi */
+        .page-section { display: none; animation: pageIn 0.5s ease forwards; }
+        .page-active { display: block; }
+
+        @keyframes pageIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .nav-link {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .nav-link.active {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 8px 15px -3px rgba(59, 130, 246, 0.4);
+        }
+
+        input, select {
+            background: rgba(148, 163, 184, 0.05) !important;
+            border: 1px solid rgba(148, 163, 184, 0.1) !important;
+            color: inherit;
+        }
+        
+        /* Modern Table */
+        table tr { transition: background 0.2s; }
+        table tr:hover { background: rgba(148, 163, 184, 0.05); }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden">
+
+    <aside class="w-72 bg-slate-900 text-white flex flex-col p-6 shrink-0 z-50">
+        <div class="flex items-center gap-4 mb-10 p-2 cursor-pointer" onclick="showPage('profilePage')">
+            <img id="sideAvatar" src="https://ui-avatars.com/api/?name=Admin" class="w-12 h-12 rounded-2xl border-2 border-blue-500 shadow-lg shadow-blue-500/20">
+            <div class="overflow-hidden">
+                <h2 id="sideName" class="font-bold truncate text-sm">Admin User</h2>
+                <span class="text-[10px] text-blue-400 font-black uppercase tracking-widest">Premium ERP</span>
+            </div>
+        </div>
+
+        <nav class="space-y-2 flex-1">
+            <button onclick="showPage('mainPage')" id="nav-main" class="nav-link active w-full flex items-center p-3 rounded-xl text-sm font-semibold">
+                <i class="fas fa-grid-2 w-8 text-blue-400"></i> Boshqaruv
+            </button>
+            <button onclick="showPage('inventoryPage')" id="nav-inv" class="nav-link w-full flex items-center p-3 rounded-xl text-sm font-semibold opacity-70 hover:opacity-100">
+                <i class="fas fa-box-open w-8 text-orange-400"></i> Omborxona
+            </button>
+            <button onclick="showPage('analyticsPage')" id="nav-an" class="nav-link w-full flex items-center p-3 rounded-xl text-sm font-semibold opacity-70 hover:opacity-100">
+                <i class="fas fa-chart-line w-8 text-emerald-400"></i> Analitika
+            </button>
+            <button onclick="showPage('profilePage')" id="nav-prof" class="nav-link w-full flex items-center p-3 rounded-xl text-sm font-semibold opacity-70 hover:opacity-100">
+                <i class="fas fa-id-card w-8 text-purple-400"></i> Profil
+            </button>
+        </nav>
+
+        <div class="pt-6 border-t border-slate-800 space-y-3">
+            <button onclick="toggleTheme()" class="w-full p-3 bg-slate-800 rounded-xl text-xs font-bold flex items-center justify-center gap-2 hover:bg-slate-700 transition">
+                <i id="themeIcon" class="fas fa-moon"></i> <span id="themeText">Tungi Rejim</span>
+            </button>
+        </div>
+    </aside>
+
+    <main class="flex-1 flex flex-col relative overflow-hidden">
+        <header class="h-20 px-10 flex items-center justify-between bg-white/30 dark:bg-slate-900/30 backdrop-blur-md border-b dark:border-slate-800">
+            <h1 id="headerTitle" class="text-xl font-extrabold tracking-tight">Boshqaruv Paneli</h1>
+            <div id="clock" class="text-sm font-bold opacity-60 font-mono"></div>
+        </header>
+
+        <div class="flex-1 overflow-y-auto p-8">
+            
+            <div id="mainPage" class="page-section page-active space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <div class="glass-panel p-6">
+                        <h3 class="text-xs font-black uppercase mb-6 opacity-50 tracking-widest">Sotuvni rasmiylashtirish</h3>
+                        <div class="space-y-4">
+                            <select id="pSelect" class="w-full p-4 rounded-2xl outline-none font-semibold"></select>
+                            <input id="pQty" type="number" placeholder="Soni" class="w-full p-4 rounded-2xl outline-none">
+                            <button onclick="processSale()" class="w-full py-5 bg-blue-600 text-white rounded-2xl font-black uppercase tracking-widest shadow-xl shadow-blue-500/20 hover:scale-[1.01] active:scale-95 transition">Sotuvni Saqlash</button>
+                        </div>
+                    </div>
+                    <div class="lg:col-span-2 glass-panel overflow-hidden">
+                        <div class="p-6 border-b dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-800/20">
+                            <span class="text-xs font-black uppercase opacity-50">Operatsiyalar Jurnali</span>
+                            <button onclick="exportExcel()" class="bg-emerald-500 text-white text-[10px] px-4 py-1.5 rounded-full font-black">EXCEL</button>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm">
+                                <thead class="text-[10px] font-black uppercase opacity-40 border-b dark:border-slate-800">
+                                    <tr><th class="p-6">Mahsulot</th><th>Soni</th><th>Jami</th><th>Sana</th><th class="text-right p-6">#</th></tr>
+                                </thead>
+                                <tbody id="journalRows" class="divide-y dark:divide-slate-800"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="inventoryPage" class="page-section space-y-6">
+                <div class="glass-panel p-6 mb-8">
+                    <h3 class="text-xs font-black uppercase mb-6 opacity-50 tracking-widest">Mahsulot qo'shish</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <input id="invName" type="text" placeholder="Nomi" class="p-4 rounded-2xl outline-none">
+                        <input id="invBuy" type="number" placeholder="Tan narx" class="p-4 rounded-2xl outline-none">
+                        <input id="invSell" type="number" placeholder="Sotuv narxi" class="p-4 rounded-2xl outline-none">
+                        <button onclick="addToInventory()" class="bg-slate-900 dark:bg-blue-600 text-white rounded-2xl font-bold">Omborga qo'shish</button>
+                    </div>
+                </div>
+                <div class="glass-panel overflow-hidden">
+                    <table class="w-full text-left text-sm">
+                        <thead class="text-[10px] font-black uppercase opacity-40 border-b dark:border-slate-800">
+                            <tr><th class="p-6">Mahsulot</th><th>Tannarx</th><th>Sotuv</th><th class="text-right p-6">#</th></tr>
+                        </thead>
+                        <tbody id="invRows" class="divide-y dark:divide-slate-800"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="profilePage" class="page-section max-w-2xl mx-auto">
+                <div class="glass-panel p-10 text-center">
+                    <div class="relative w-32 h-32 mx-auto mb-6">
+                        <img id="profImg" src="https://ui-avatars.com/api/?name=Admin" class="w-full h-full rounded-[2.5rem] object-cover border-4 border-blue-500 p-1">
+                    </div>
+                    <h2 id="displayUser" class="text-2xl font-black mb-10">Admin User</h2>
+                    <div class="space-y-4 text-left">
+                        <div>
+                            <label class="text-[10px] font-black opacity-40 ml-2">ISM / BRAND NOMI</label>
+                            <input id="setUserName" type="text" class="w-full p-4 rounded-2xl outline-none mt-1">
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-black opacity-40 ml-2">PROFIL RASMI (URL)</label>
+                            <input id="setUserImg" type="text" placeholder="https://..." class="w-full p-4 rounded-2xl outline-none mt-1">
+                        </div>
+                        <button onclick="saveProfile()" class="w-full py-5 bg-blue-600 text-white rounded-2xl font-black uppercase tracking-widest mt-4">Saqlash</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="analyticsPage" class="page-section space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="glass-panel p-8"><p class="text-[10px] font-black opacity-40 uppercase">Jami Sotuv</p><h2 id="anTotal" class="text-3xl font-black mt-2">0</h2></div>
+                    <div class="glass-panel p-8"><p class="text-[10px] font-black opacity-40 uppercase">Sof Foyda</p><h2 id="anProfit" class="text-3xl font-black mt-2 text-emerald-500">0</h2></div>
+                    <div class="glass-panel p-8"><p class="text-[10px] font-black opacity-40 uppercase">Tranzaksiyalar</p><h2 id="anCount" class="text-3xl font-black mt-2">0</h2></div>
+                </div>
+                <div class="glass-panel p-8"><canvas id="anChart" height="100"></canvas></div>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        // BAZA
+        let inventory = JSON.parse(localStorage.getItem('erp_inv')) || [
+            { id: 1, name: "Maxsulot A", buy: 500, sell: 800 },
+            { id: 2, name: "Maxsulot B", buy: 1200, sell: 1500 }
+        ];
+        let sales = JSON.parse(localStorage.getItem('erp_sales')) || [];
+        let profile = JSON.parse(localStorage.getItem('erp_prof')) || { name: "Admin User", img: "" };
+        let currentChart = null;
+
+        // TUN/KUN REJIM
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            document.getElementById('themeIcon').className = isDark ? 'fas fa-sun' : 'fas fa-moon';
+            document.getElementById('themeText').innerText = isDark ? 'Kunduzgi Rejim' : 'Tungi Rejim';
+        }
+
+        // NAVIGATION (Animatsiya bilan)
+        function showPage(id) {
+            document.querySelectorAll('.page-section').forEach(p => p.classList.remove('page-active'));
+            document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active', 'opacity-100'));
+            
+            document.getElementById(id).classList.add('page-active');
+            const navId = 'nav-' + (id === 'mainPage' ? 'main' : id === 'inventoryPage' ? 'inv' : id === 'profilePage' ? 'prof' : 'an');
+            document.getElementById(navId).classList.add('active');
+            
+            const titles = { mainPage: 'Boshqaruv Paneli', inventoryPage: 'Omborxona', analyticsPage: 'Analitika Pro', profilePage: 'Profil Sozlamalari' };
+            document.getElementById('headerTitle').innerText = titles[id];
+
+            if(id === 'analyticsPage') renderAnalytics();
+        }
+
+        // PROFIL FUNKSIYALARI
+        function saveProfile() {
+            profile.name = document.getElementById('setUserName').value || profile.name;
+            profile.img = document.getElementById('setUserImg').value || profile.img;
+            localStorage.setItem('erp_prof', JSON.stringify(profile));
+            applyProfile();
+            alert("Muvaffaqiyatli saqlandi!");
+        }
+
+        function applyProfile() {
+            const avatar = profile.img || `https://ui-avatars.com/api/?name=${profile.name}&background=3b82f6&color=fff`;
+            document.getElementById('sideAvatar').src = avatar;
+            document.getElementById('profImg').src = avatar;
+            document.getElementById('displayUser').innerText = profile.name;
+            document.getElementById('sideName').innerText = profile.name;
+            document.getElementById('setUserName').value = profile.name;
+            document.getElementById('setUserImg').value = profile.img;
+        }
+
+        // OMBOR FUNKSIYALARI
+        function addToInventory() {
+            const name = document.getElementById('invName').value;
+            const buy = parseFloat(document.getElementById('invBuy').value);
+            const sell = parseFloat(document.getElementById('invSell').value);
+
+            if(!name || isNaN(buy)) return alert("Ma'lumot xato!");
+
+            inventory.push({ id: Date.now(), name, buy, sell });
+            updateInv();
+            ['invName','invBuy','invSell'].forEach(i => document.getElementById(i).value = '');
+        }
+
+        function updateInv() {
+            localStorage.setItem('erp_inv', JSON.stringify(inventory));
+            const rows = document.getElementById('invRows');
+            const select = document.getElementById('pSelect');
+            rows.innerHTML = ''; select.innerHTML = '';
+
+            inventory.forEach(item => {
+                select.innerHTML += `<option value="${item.id}">${item.name} (${item.sell.toLocaleString()} UZS)</option>`;
+                rows.innerHTML += `
+                    <tr>
+                        <td class="p-6 font-bold italic">${item.name}</td>
+                        <td class="opacity-60">${item.buy.toLocaleString()}</td>
+                        <td class="font-black text-blue-500">${item.sell.toLocaleString()}</td>
+                        <td class="text-right p-6"><button onclick="delInv(${item.id})" class="text-red-400 hover:text-red-600"><i class="fas fa-trash-alt"></i></button></td>
+                    </tr>`;
+            });
+        }
+
+        function delInv(id) { if(confirm("O'chirilsinmi?")) { inventory = inventory.filter(i => i.id !== id); updateInv(); } }
+
+        // SOTUV VA TAHRIRLASH
+        function processSale() {
+            const id = document.getElementById('pSelect').value;
+            const qty = parseInt(document.getElementById('pQty').value);
+            const item = inventory.find(i => i.id == id);
+
+            if(!qty || qty <= 0) return alert("Soni xato!");
+
+            sales.unshift({
+                id: Date.now(),
+                name: item.name,
+                qty: qty,
+                total: item.sell * qty,
+                profit: (item.sell - item.buy) * qty,
+                date: new Date().toLocaleDateString(),
+                time: new Date().toLocaleTimeString().slice(0,5)
+            });
+
+            updateSales();
+            document.getElementById('pQty').value = '';
+        }
+
+        function updateSales() {
+            localStorage.setItem('erp_sales', JSON.stringify(sales));
+            const rows = document.getElementById('journalRows');
+            rows.innerHTML = '';
+
+            sales.forEach(s => {
+                rows.innerHTML += `
+                    <tr>
+                        <td class="p-6">
+                            <input type="text" onchange="editSale(${s.id}, 'name', this.value)" value="${s.name}" class="bg-transparent border-none font-bold outline-none focus:text-blue-500 w-full">
+                        </td>
+                        <td>
+                            <input type="number" onchange="editSale(${s.id}, 'qty', this.value)" value="${s.qty}" class="bg-transparent border-none font-bold outline-none w-16">
+                        </td>
+                        <td class="font-black text-blue-500">${s.total.toLocaleString()}</td>
+                        <td class="text-[10px] font-bold opacity-40">${s.date} ${s.time}</td>
+                        <td class="text-right p-6">
+                            <button onclick="delSale(${s.id})" class="text-slate-300 hover:text-red-500"><i class="fas fa-circle-xmark"></i></button>
+                        </td>
+                    </tr>`;
+            });
+        }
+
+        function editSale(id, field, value) {
+            const s = sales.find(x => x.id === id);
+            if(!s) return;
+            s[field] = value;
+            if(field === 'qty') {
+                const item = inventory.find(i => i.name === s.name);
+                if(item) {
+                    s.total = item.sell * value;
+                    s.profit = (item.sell - item.buy) * value;
+                }
+            }
+            updateSales();
+        }
+
+        function delSale(id) { sales = sales.filter(s => s.id !== id); updateSales(); }
+
+        // ANALITIKA
+        function renderAnalytics() {
+            let tS = 0, tP = 0;
+            sales.forEach(s => { tS += s.total; tP += s.profit; });
+
+            document.getElementById('anTotal').innerText = tS.toLocaleString() + " UZS";
+            document.getElementById('anProfit').innerText = tP.toLocaleString() + " UZS";
+            document.getElementById('anCount').innerText = sales.length;
+
+            if(currentChart) currentChart.destroy();
+            const ctx = document.getElementById('anChart').getContext('2d');
+            currentChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: sales.slice(0,7).map(s => s.time).reverse(),
+                    datasets: [{ label: 'Sotuv dinamikasi', data: sales.slice(0,7).map(s => s.total).reverse(), borderColor: '#3b82f6', tension: 0.4, fill: true, backgroundColor: 'rgba(59, 130, 246, 0.05)' }]
+                },
+                options: { responsive: true, plugins: { legend: { display: false } } }
+            });
+        }
+
+        function exportExcel() {
+            const ws = XLSX.utils.json_to_sheet(sales);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Sotuvlar");
+            XLSX.writeFile(wb, "ERP_Hisobot.xlsx");
+        }
+
+        // CLOCK
+        setInterval(() => { document.getElementById('clock').innerText = new Date().toLocaleString('uz-UZ'); }, 1000);
+
+        // INITIALIZE
+        applyProfile();
+        updateInv();
+        updateSales();
+    </script>
+</body>
+</html>

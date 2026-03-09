@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ProBusiness ERP | Boshqaruv</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.23/jspdf.plugin.autotable.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="bg-gray-100 flex h-screen overflow-hidden">
+
+    <aside class="w-64 bg-indigo-950 text-white flex flex-col hidden lg:flex">
+        <div class="p-6 text-2xl font-black tracking-tight border-b border-indigo-900">
+            PRO<span class="text-indigo-400">CONTROL</span>
+        </div>
+        <nav class="flex-1 p-4 space-y-2">
+            <div class="text-indigo-400 text-xs font-bold uppercase p-2">Asosiy</div>
+            <a href="#" class="flex items-center p-3 rounded-xl bg-indigo-800 shadow-lg"><i class="fas fa-chart-pie mr-3"></i> Dashboard</a>
+            <a href="#" class="flex items-center p-3 rounded-xl hover:bg-indigo-900 transition"><i class="fas fa-history mr-3"></i> Tarix</a>
+            <div class="text-indigo-400 text-xs font-bold uppercase p-2 mt-4">Sozlamalar</div>
+            <a href="#" class="flex items-center p-3 rounded-xl hover:bg-indigo-900 transition"><i class="fas fa-cog mr-3"></i> Profil</a>
+        </nav>
+    </aside>
+
+    <div class="flex-1 flex flex-col overflow-hidden">
+        <header class="h-20 bg-white border-b flex items-center justify-between px-8">
+            <h2 class="text-xl font-bold text-gray-800">Biznes Analitika</h2>
+            <div class="flex gap-3">
+                <button onclick="exportCSV()" class="px-4 py-2 bg-emerald-100 text-emerald-700 rounded-lg font-bold hover:bg-emerald-200 transition">
+                    <i class="fas fa-file-csv mr-2"></i> CSV
+                </button>
+                <button onclick="exportPDF()" class="px-4 py-2 bg-rose-100 text-rose-700 rounded-lg font-bold hover:bg-rose-200 transition">
+                    <i class="fas fa-file-pdf mr-2"></i> PDF Hisobot
+                </button>
+            </div>
+        </header>
+
+        <main class="flex-1 overflow-y-auto p-6">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border-b-4 border-blue-500">
+                    <p class="text-sm text-gray-500 font-semibold uppercase">Jami Sotuv</p>
+                    <h3 id="statSales" class="text-3xl font-bold text-gray-800 mt-1">0 UZS</h3>
+                </div>
+                <div class="bg-white p-6 rounded-2xl shadow-sm border-b-4 border-red-500">
+                    <p class="text-sm text-gray-500 font-semibold uppercase">Jami Xarajat</p>
+                    <h3 id="statCosts" class="text-3xl font-bold text-gray-800 mt-1">0 UZS</h3>
+                </div>
+                <div class="bg-white p-6 rounded-2xl shadow-sm border-b-4 border-green-500">
+                    <p class="text-sm text-gray-500 font-semibold uppercase">Sof Foyda</p>
+                    <h3 id="statProfit" class="text-3xl font-bold text-green-600 mt-1">0 UZS</h3>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 xl:grid-cols-3 gap-8 mb-8">
+                <div class="xl:col-span-1 bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+                    <h4 class="font-bold text-gray-700 mb-4 border-b pb-2">Yangi kvitansiya</h4>
+                    <div class="space-y-4">
+                        <input type="text" id="name" placeholder="Mahsulot nomi" class="w-full p-3 bg-gray-50 border rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none">
+                        <div class="flex gap-2">
+                            <input type="number" id="cPrice" placeholder="Tan narxi" class="w-1/2 p-3 bg-gray-50 border rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none">
+                            <input type="number" id="sPrice" placeholder="Sotuv narxi" class="w-1/2 p-3 bg-gray-50 border rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none">
+                        </div>
+                        <button onclick="addData()" class="w-full py-4 bg-indigo-600 text-white rounded-xl font-bold shadow-lg hover:bg-indigo-700 transform active:scale-95 transition">
+                            Ma'lumotni saqlash
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="xl:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+                    <canvas id="myChart" height="120"></canvas>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+                <div class="p-4 bg-gray-50 border-b flex justify-between">
+                    <span class="font-bold text-gray-700">Barcha operatsiyalar</span>
+                    <input type="text" onkeyup="filterTable(this)" placeholder="Qidirish..." class="px-3 py-1 border rounded-lg text-sm outline-none">
+                </div>
+                <div class="overflow-x-auto">
+                    <table id="mainTable" class="w-full text-left">
+                        <thead class="bg-gray-50 text-gray-400 text-xs uppercase">
+                            <tr>
+                                <th class="px-6 py-4 font-medium">Mahsulot</th>
+                                <th class="px-6 py-4 font-medium">Xarajat</th>
+                                <th class="px-6 py-4 font-medium">Sotilgan</th>
+                                <th class="px-6 py-4 font-medium">Foyda</th>
+                                <th class="px-6 py-4 font-medium">Sana</th>
+                                <th class="px-6 py-4 font-medium text-center">Amal</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dataBody" class="divide-y text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        let db = JSON.parse(localStorage.getItem('myBusinessData')) || [];
+        const { jsPDF } = window.jspdf;
+
+        function addData() {
+            const name = document.getElementById('name').value;
+            const cost = parseFloat(document.getElementById('cPrice').value);
+            const sell = parseFloat(document.getElementById('sPrice').value);
+
+            if(!name || !cost || !sell) return alert("Hamma joyni to'ldiring!");
+
+            const entry = {
+                id: Date.now(),
+                name, cost, sell,
+                profit: sell - cost,
+                date: new Date().toLocaleDateString()
+            };
+
+            db.push(entry);
+            save();
+            render();
+            document.getElementById('name').value = '';
+            document.getElementById('cPrice').value = '';
+            document.getElementById('sPrice').value = '';
+        }
+
+        function save() {
+            localStorage.setItem('myBusinessData', JSON.stringify(db));
+        }
+
+        function deleteItem(id) {
+            db = db.filter(i => i.id !== id);
+            save();
+            render();
+        }
+
+        function render() {
+            const body = document.getElementById('dataBody');
+            body.innerHTML = '';
+            
+            let totalS = 0, totalC = 0, totalP = 0;
+
+            db.forEach(item => {
+                totalS += item.sell; totalC += item.cost; totalP += item.profit;
+                body.innerHTML += `
+                    <tr class="hover:bg-blue-50 transition">
+                        <td class="px-6 py-4 font-bold text-gray-700">${item.name}</td>
+                        <td class="px-6 py-4 text-red-500">${item.cost.toLocaleString()} UZS</td>
+                        <td class="px-6 py-4 text-blue-600 font-semibold">${item.sell.toLocaleString()} UZS</td>
+                        <td class="px-6 py-4 font-bold text-green-600">+${item.profit.toLocaleString()}</td>
+                        <td class="px-6 py-4 text-gray-400 text-xs">${item.date}</td>
+                        <td class="px-6 py-4 text-center">
+                            <button onclick="deleteItem(${item.id})" class="text-gray-300 hover:text-red-500 transition"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            document.getElementById('statSales').innerText = totalS.toLocaleString() + " UZS";
+            document.getElementById('statCosts').innerText = totalC.toLocaleString() + " UZS";
+            document.getElementById('statProfit').innerText = totalP.toLocaleString() + " UZS";
+            updateChart();
+        }
+
+        function filterTable(input) {
+            const filter = input.value.toUpperCase();
+            const rows = document.getElementById("dataBody").getElementsByTagName("tr");
+            for (let i = 0; i < rows.length; i++) {
+                rows[i].style.display = rows[i].innerText.toUpperCase().includes(filter) ? "" : "none";
+            }
+        }
+
+        function exportCSV() {
+            let csv = "Mahsulot,Tan Narxi,Sotuv Narxi,Foyda,Sana\n";
+            db.forEach(i => {
+                csv += `${i.name},${i.cost},${i.sell},${i.profit},${i.date}\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.setAttribute('href', url);
+            a.setAttribute('download', 'hisobot.csv');
+            a.click();
+        }
+
+        function exportPDF() {
+            const doc = new jsPDF();
+            doc.text("Biznes Hisoboti", 14, 15);
+            const data = db.map(i => [i.name, i.cost, i.sell, i.profit, i.date]);
+            doc.autoTable({
+                head: [['Mahsulot', 'Tan Narxi', 'Sotuv Narxi', 'Foyda', 'Sana']],
+                body: data,
+                startY: 20
+            });
+            doc.save('hisobot.pdf');
+        }
+
+        let myChart;
+        function updateChart() {
+            const ctx = document.getElementById('myChart').getContext('2d');
+            if(myChart) myChart.destroy();
+            myChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: db.map(i => i.name),
+                    datasets: [{
+                        label: 'Foyda',
+                        data: db.map(i => i.profit),
+                        borderColor: '#4f46e5',
+                        backgroundColor: 'rgba(79, 70, 229, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                }
+            });
+        }
+
+        render(); // Initial load
+    </script>
+</body>
+</html>
